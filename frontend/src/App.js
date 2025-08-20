@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { FaEdit, FaExclamationCircle, FaTrash } from "react-icons/fa"; // Icons for buttons
+import { FaEdit, FaExclamationCircle, FaTrash } from "react-icons/fa";
 
 function App() {
   const [input, setInput] = useState({
@@ -116,186 +116,197 @@ function App() {
   };
 
   return (
-    <div className="container my-5">
-      <h2 className="text-center mb-5 text-primary">FrontEnd-BackEnd Project</h2>
+    <div
+      className="min-vh-100 py-5"
+      style={{
+        background: "linear-gradient(to right, #83a4d4, #b6fbff)",
+      }}
+    >
+      <div className="container">
+        <h2 className="text-center mb-5 fw-bold text-dark shadow-sm p-3 bg-white rounded-3">
+          FrontEnd-BackEnd Project
+        </h2>
 
-      {/* FORM */}
-      <div className="card shadow-lg rounded-4 mb-5">
-        <div className="card-header bg-primary text-white fs-5">
-          {editId ? "Edit Record" : "Add New Record"}
-        </div>
-        <div className="card-body">
-          <div className="row g-3">
-            <div className="col-md-6">
-              <label className="form-label">Name</label>
-              <input
-                className="form-control"
-                name="name"
-                value={input.name}
-                onChange={handleChange}
-                placeholder="Enter your name"
-              />
-            </div>
-            <div className="col-md-6">
-              <label className="form-label">Email</label>
-              <input
-                type="email"
-                className="form-control"
-                name="email"
-                value={input.email}
-                onChange={handleChange}
-                placeholder="Enter your email"
-              />
-            </div>
+        {/* FORM */}
+        <div className="card shadow-lg border-0 rounded-4 mb-5">
+          <div className="card-header bg-primary text-white fs-5 rounded-top-4">
+            {editId ? "✏️ Edit Record" : "➕ Add New Record"}
           </div>
-
-          <div className="row g-3 mt-2">
-            <div className="col-md-6">
-              <label className="form-label">Role</label>
-              <select
-                className="form-select"
-                name="role"
-                value={input.role}
-                onChange={handleChange}
-              >
-                <option value="user">User</option>
-                <option value="admin">Admin</option>
-                <option value="guest">Guest</option>
-              </select>
-            </div>
-            <div className="col-md-6">
-              <label className="form-label">Age</label>
-              <input
-                type="number"
-                className="form-control"
-                name="age"
-                value={input.age}
-                onChange={handleChange}
-                placeholder="Enter your age"
-              />
-            </div>
-          </div>
-
-          <div className="mt-3">
-            <label className="form-label">Date of Birth</label>
-            <input
-              type="date"
-              className="form-control"
-              name="dob"
-              value={input.dob}
-              onChange={handleChange}
-            />
-          </div>
-
-          <div className="mt-3">
-            <label className="form-label">Message</label>
-            <textarea
-              className="form-control"
-              name="message"
-              value={input.message}
-              onChange={handleChange}
-              placeholder="Write your message..."
-              rows={3}
-            />
-          </div>
-
-          <div className="mt-3">
-            <label className="form-label me-3">Gender:</label>
-            {["male", "female"].map((g) => (
-              <div className="form-check form-check-inline" key={g}>
+          <div className="card-body">
+            <div className="row g-3">
+              <div className="col-md-6">
+                <label className="form-label fw-semibold">Name</label>
                 <input
-                  type="radio"
-                  name="gender"
-                  value={g}
-                  checked={input.gender === g}
+                  className="form-control"
+                  name="name"
+                  value={input.name}
                   onChange={handleChange}
-                  className="form-check-input"
+                  placeholder="Enter your name"
                 />
-                <label className="form-check-label text-capitalize">{g}</label>
               </div>
-            ))}
-          </div>
+              <div className="col-md-6">
+                <label className="form-label fw-semibold">Email</label>
+                <input
+                  type="email"
+                  className="form-control"
+                  name="email"
+                  value={input.email}
+                  onChange={handleChange}
+                  placeholder="Enter your email"
+                />
+              </div>
+            </div>
 
-          <div className="form-check mt-3">
-            <input
-              type="checkbox"
-              name="agree"
-              checked={input.agree}
-              onChange={handleChange}
-              className="form-check-input"
-              id="agreeCheck"
-            />
-            <label className="form-check-label" htmlFor="agreeCheck">
-              Agree to Terms
-            </label>
-          </div>
+            <div className="row g-3 mt-2">
+              <div className="col-md-6">
+                <label className="form-label fw-semibold">Role</label>
+                <select
+                  className="form-select"
+                  name="role"
+                  value={input.role}
+                  onChange={handleChange}
+                >
+                  <option value="user">User</option>
+                  <option value="admin">Admin</option>
+                  <option value="guest">Guest</option>
+                </select>
+              </div>
+              <div className="col-md-6">
+                <label className="form-label fw-semibold">Age</label>
+                <input
+                  type="number"
+                  className="form-control"
+                  name="age"
+                  value={input.age}
+                  onChange={handleChange}
+                  placeholder="Enter your age"
+                />
+              </div>
+            </div>
 
-          <div className="text-center mt-4">
-            <button className="btn btn-success px-5" onClick={handleSubmit}>
-              {editId ? "Update" : "Add"}
-            </button>
-            {editId && (
-              <button
-                className="btn btn-secondary ms-3 px-4"
-                onClick={resetForm}
-              >
-                Cancel <FaExclamationCircle />
+            <div className="mt-3">
+              <label className="form-label fw-semibold">Date of Birth</label>
+              <input
+                type="date"
+                className="form-control"
+                name="dob"
+                value={input.dob}
+                onChange={handleChange}
+              />
+            </div>
+
+            <div className="mt-3">
+              <label className="form-label fw-semibold">Message</label>
+              <textarea
+                className="form-control"
+                name="message"
+                value={input.message}
+                onChange={handleChange}
+                placeholder="Write your message..."
+                rows={3}
+              />
+            </div>
+
+            <div className="mt-3">
+              <label className="form-label me-3 fw-semibold">Gender:</label>
+              {["male", "female"].map((g) => (
+                <div className="form-check form-check-inline" key={g}>
+                  <input
+                    type="radio"
+                    name="gender"
+                    value={g}
+                    checked={input.gender === g}
+                    onChange={handleChange}
+                    className="form-check-input"
+                  />
+                  <label className="form-check-label text-capitalize">
+                    {g}
+                  </label>
+                </div>
+              ))}
+            </div>
+
+            <div className="form-check mt-3">
+              <input
+                type="checkbox"
+                name="agree"
+                checked={input.agree}
+                onChange={handleChange}
+                className="form-check-input"
+                id="agreeCheck"
+              />
+              <label className="form-check-label" htmlFor="agreeCheck">
+                Agree to Terms
+              </label>
+            </div>
+
+            <div className="text-center mt-4">
+              <button className="btn btn-success px-5 shadow-sm" onClick={handleSubmit}>
+                {editId ? "Update" : "Add"}
               </button>
-            )}
+              {editId && (
+                <button
+                  className="btn btn-secondary ms-3 px-4 shadow-sm"
+                  onClick={resetForm}
+                >
+                  Cancel <FaExclamationCircle />
+                </button>
+              )}
+            </div>
           </div>
         </div>
-      </div>
 
-      {/* TABLE */}
-      {records.length > 0 && (
-        <div className="card shadow-lg rounded-4 p-3">
-          <div className="table-responsive">
-            <table className="table table-hover table-bordered align-middle mb-0">
-              <thead className="table-primary">
-                <tr>
-                  <th>Name</th>
-                  <th>Message</th>
-                  <th>Agree</th>
-                  <th>Gender</th>
-                  <th>Role</th>
-                  <th>Age</th>
-                  <th>Email</th>
-                  <th>DOB</th>
-                  <th>Actions</th>
-                </tr>
-              </thead>
-              <tbody>
-                {records.map((row) => (
-                  <tr key={row._id} className="align-middle">
-                    <td>{row.name || ""}</td>
-                    <td>{row.message || ""}</td>
-                    <td>{row.agree ? "Yes" : "No"}</td>
-                    <td>{row.gender || ""}</td>
-                    <td>{row.role || ""}</td>
-                    <td>{row.age || ""}</td>
-                    <td>{row.email || ""}</td>
-                    <td>{row.dob || ""}</td>
-                    <td>
-                      <button
-                        className="btn btn-sm btn-warning me-2"
-                        onClick={() => handleEdit(row)}
-                      >
-                        Edit <FaEdit />
-                      </button>
-                      <button
-                        className="btn btn-sm btn-danger"
-                        onClick={() => handleDelete(row._id)}
-                      >
-                        Delete <FaTrash />
-                      </button>
-                    </td>
+        {/* TABLE */}
+        {records.length > 0 && (
+          <div className="card shadow-lg border-0 rounded-4 p-3">
+            <div className="table-responsive">
+              <table className="table table-hover table-bordered align-middle mb-0">
+                <thead className="table-dark">
+                  <tr>
+                    <th>Name</th>
+                    <th>Message</th>
+                    <th>Agree</th>
+                    <th>Gender</th>
+                    <th>Role</th>
+                    <th>Age</th>
+                    <th>Email</th>
+                    <th>DOB</th>
+                    <th>Actions</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
+                </thead>
+                <tbody>
+                  {records.map((row) => (
+                    <tr key={row._id} className="align-middle">
+                      <td>{row.name || ""}</td>
+                      <td>{row.message || ""}</td>
+                      <td>{row.agree ? "✅" : "❌"}</td>
+                      <td>{row.gender || ""}</td>
+                      <td>{row.role || ""}</td>
+                      <td>{row.age || ""}</td>
+                      <td>{row.email || ""}</td>
+                      <td>{row.dob || ""}</td>
+                      <td>
+                        <button
+                          className="btn btn-sm btn-warning me-2 shadow-sm"
+                          onClick={() => handleEdit(row)}
+                        >
+                          Edit <FaEdit />
+                        </button>
+                        <button
+                          className="btn btn-sm btn-danger shadow-sm"
+                          onClick={() => handleDelete(row._id)}
+                        >
+                          Delete <FaTrash />
+                        </button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 }
