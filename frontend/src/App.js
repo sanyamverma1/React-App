@@ -1,19 +1,17 @@
 import React, { useState, useEffect } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { FaEdit, FaTrash } from "react-icons/fa";
+import { FaEdit, FaTrash } from "react-icons/fa"; 
 import { useParams } from "react-router-dom";
 
-
 function App() {
-  // ---------------------- Login states ----------------------
-  const { token } = useParams(); // get the token from URL
+  const { token } = useParams(); // token from email link
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [loginData, setLoginData] = useState({ email: "", password: "" });
   const [activateEmail, setActivateEmail] = useState("");
   const [generalError, setGeneralError] = useState("");
   const [emailError, setEmailError] = useState("");
 
-  // ---------------------- Form & records ----------------------
+  // Form and CRUD
   const [input, setInput] = useState({
     name: "",
     message: "",
@@ -35,6 +33,7 @@ function App() {
       .catch((err) => console.error("Error fetching data:", err));
   };
 
+  // ---------------------- Verify Email from link ----------------------
   useEffect(() => {
     if (!token) return;
     fetch(`http://localhost:5000/api/auth/verify/${token}`)
@@ -63,9 +62,6 @@ function App() {
     }
   };
 
-  // ---------------------- Activate Account ----------------------
-  const handleActivateChange = (e) => setActivateEmail(e.target.value);
-
   // ---------------------- Forgot Password ----------------------
   const handleForgotPassword = () => {
     const email = prompt("Please enter your registered email:");
@@ -93,10 +89,7 @@ function App() {
       const response = await fetch("http://localhost:5000/api/auth/login", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          email: loginData.email,
-          password: loginData.password,
-        }),
+        body: JSON.stringify(loginData),
       });
 
       const data = await response.json();
@@ -104,7 +97,7 @@ function App() {
       if (!response.ok) {
         if (data.error === "Please verify your email first") {
           setGeneralError("An error occurred. Please review.");
-          setEmailError("No account found with this email address");
+          setEmailError("Please verify your email first");
         } else if (data.error === "User not found") {
           setGeneralError("An error occurred. Please review.");
           setEmailError("No account found with this email address");
@@ -116,7 +109,6 @@ function App() {
         return;
       }
 
-      // Login success
       localStorage.setItem("token", data.token);
       setGeneralError("");
       setEmailError("");
@@ -128,22 +120,31 @@ function App() {
     }
   };
 
+  // ---------------------- Manual Account Activation ----------------------
   const handleActivate = async (e) => {
-  e.preventDefault();
-  try {
-    const res = await fetch(`http://localhost:5000/api/auth/resend-verify`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ email: activateEmail }),
-    });
-    const data = await res.json();
-    alert(data.message || data.error);
-  } catch (err) {
-    console.error(err);
-    alert("Activation failed");
-  }
-};
+    e.preventDefault();
+    if (!activateEmail) {
+      alert("Please enter your email.");
+      return;
+    }
 
+    try {
+      const res = await fetch("http://localhost:5000/api/auth/activate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: activateEmail.toLowerCase() }),
+      });
+
+      const data = await res.json();
+      alert(data.message || data.error);
+      if (res.ok && data.message?.includes("successfully")) {
+        setActivateEmail("");
+      }
+    } catch (err) {
+      console.error("Activation failed:", err);
+      alert("Activation failed. Please try again.");
+    }
+  };
 
   // ---------------------- Logout ----------------------
   const handleLogout = () => {
@@ -245,28 +246,34 @@ function App() {
     return (
       <div className="d-flex min-vh-100">
         {/* Left - Login */}
-        <div className="w-50 d-flex flex-column justify-content-center align-items-center" style={{ backgroundColor: "white" }}>
-          <div className="w-75">
-            {generalError && <div className="alert alert-danger text-center">{generalError}</div>}
-            <h2 className="mb-4">Account Login</h2>
-            <form onSubmit={handleLogin}>
-              <div className="mb-3">
-                <label>Email Address</label>
-                <input type="email" name="email" value={loginData.email} onChange={handleLoginChange} className="form-control" required />
-                {emailError && <div className="text-danger small mt-1">{emailError}</div>}
-              </div>
-              <div className="mb-3">
-                <label>Password</label>
-                <input type="password" name="password" value={loginData.password} onChange={handleLoginChange} className="form-control" required />
-              </div>
-              <button className="btn btn-primary w-100">Login</button>
-            </form>
-            <div className="mt-2">
-              <button type="button" className="btn btn-link p-0" onClick={handleForgotPassword}>
-                I forgot my password
-              </button>
-            </div>
-          </div>
+        <div className="w-50 d-flex flex-column justify-content-center align-items-center p-4">
+          <h2 className="mb-3">Login</h2>
+          {generalError && <div className="alert alert-danger">{generalError}</div>}
+          <form className="w-75" onSubmit={handleLogin}>
+            <input
+              name ="email"
+              type="email"
+              placeholder="Email"
+              className="form-control mb-2"
+              value={loginData.email}
+              onChange={handleLoginChange}
+              required
+            />
+            {emailError && <div className="text-danger small mb-2">{emailError}</div>}
+            <input
+              name="password"
+              type="password"
+              placeholder="Password"
+              className="form-control mb-2"
+              value={loginData.password}
+              onChange={handleLoginChange}
+              required
+            />
+            <button type="submit" className="btn btn-primary w-100">Login</button>
+          </form>
+          <button className="btn btn-link mt-2 p-0" onClick={handleForgotPassword}>
+            I forgot my password
+          </button>
         </div>
 
         {/* Right - Activate */}
@@ -276,9 +283,10 @@ function App() {
             <form onSubmit={handleActivate}>
               <div className="mb-3">
                 <label>Email Address</label>
-                <input type="email" name="email" value={activateEmail} onChange={handleActivateChange} className="form-control" placeholder="Enter your email" required />
+                <input type="email" name="email" value={activateEmail} onChange={(e) => setActivateEmail(e.target.value)}
+                  className="form-control" placeholder="Enter your email" required />
               </div>
-              <button className="btn btn-primary w-100">Continue</button>
+              <button type="submit" className="btn btn-primary w-100">Continue</button>
             </form>
             <p className="mt-3 text-center" style={{ fontSize: "0.9rem" }}>
               <strong>Note:</strong> Please use the email address sent to you in the welcome email.
