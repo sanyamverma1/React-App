@@ -4,6 +4,9 @@ import cors from "cors";
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
 import nodemailer from "nodemailer";
+import dotenv from "dotenv";
+
+dotenv.config();
 
 const app = express();
 app.use(cors());
@@ -11,7 +14,7 @@ app.use(express.json());
 
 // ---------------------- MongoDB Connection ----------------------
 mongoose
-  .connect("mongodb://127.0.0.1:27017/formdata", {
+  .connect(process.env.MONGO_URI, {
     useNewUrlParser: true,
     useUnifiedTopology: true,
   })
@@ -25,35 +28,43 @@ const userSchema = new mongoose.Schema({
   password: String,
   isVerified: { type: Boolean, default: false },
   verificationToken: String,
-  resetToken: String, // for forgot password
+  resetToken: String,
   resetTokenExpiry: Date,
 });
 
 const User = mongoose.model("User", userSchema);
 
-// ---------------------- Nodemailer Transport ----------------------
+// ---------------------- Nodemailer ----------------------
 const transporter = nodemailer.createTransport({
   service: "Gmail",
-  auth: { user: "YOUR_EMAIL@gmail.com", pass: "YOUR_PASSWORD" }, // <-- replace with your credentials
+  auth: {
+    user: process.env.EMAIL_USER,
+    pass: process.env.EMAIL_PASS,
+  },
 });
 
-// ---------------------- Auth Routes ----------------------
+// ---------------------- Routes ----------------------
 
 // Register
 app.post("/api/auth/register", async (req, res) => {
   try {
     const { name, email, password } = req.body;
+    const normalizedEmail = email.toLowerCase();
 
-    const existingUser = await User.findOne({ email });
-    if (existingUser) return res.status(400).json({ error: "User already exists" });
+    const existingUser = await User.findOne({ email: normalizedEmail });
+    if (existingUser)
+      return res.status(400).json({ error: "User already exists" });
 
     const hashedPassword = await bcrypt.hash(password, 10);
-
-    const verificationToken = jwt.sign({ email }, "SECRET_KEY", { expiresIn: "1d" });
+    const verificationToken = jwt.sign(
+      { email: normalizedEmail },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
 
     const newUser = new User({
       name,
-      email,
+      email: normalizedEmail,
       password: hashedPassword,
       isVerified: false,
       verificationToken,
@@ -62,15 +73,14 @@ app.post("/api/auth/register", async (req, res) => {
     await newUser.save();
 
     const mailOptions = {
-      from: "YOUR_EMAIL@gmail.com",
-      to: email,
+      from: process.env.EMAIL_USER,
+      to: normalizedEmail,
       subject: "Verify your email",
       html: `<p>Hello ${name},</p>
-             <p>Click <a href="http://localhost:3000/verify/${verificationToken}">here</a> to verify your email.</p>`,
+             <p>Click <a href="${process.env.CLIENT_URL}/verify/${verificationToken}">here</a> to verify your email.</p>`,
     };
 
     await transporter.sendMail(mailOptions);
-
     res.json({ message: "Registered! Check your email to verify your account" });
   } catch (err) {
     console.error(err);
@@ -90,62 +100,72 @@ app.get("/api/auth/verify/:token", async (req, res) => {
 
     res.send("Email verified! You can now login.");
   } catch (err) {
+    console.error(err);
     res.status(500).send("Server error");
   }
 });
 
-// Resend verification email
-app.post("/api/auth/resend-verify", async (req, res) => {
+// Manual Activation
+app.post("/api/auth/activate", async (req, res) => {
   try {
-    const { email } = req.body;
+    const email = req.body.email.toLowerCase();
     const user = await User.findOne({ email });
     if (!user) return res.status(400).json({ error: "User not found" });
-    if (user.isVerified) return res.status(400).json({ error: "Account already verified" });
+    if (user.isVerified) return res.status(400).json({ error: "Account already activated" });
 
-    const verificationToken = jwt.sign({ email }, "SECRET_KEY", { expiresIn: "1d" });
-    user.verificationToken = verificationToken;
+    user.isVerified = true;
+    user.verificationToken = "";
     await user.save();
 
-    // Send email
-    const transporter = nodemailer.createTransport({
-      service: "Gmail",
-      auth: { user: "YOUR_EMAIL@gmail.com", pass: "YOUR_PASSWORD" },
-    });
+    res.json({ message: "Account activated successfully. You can now log in." });
+  } catch (err) {
+    console.error(err);
+    res.status(500).json({ error: "Server error while activating account" });
+  }
+});
 
-    const mailOptions = {
-      from: "YOUR_EMAIL@gmail.com",
-      to: email,
-      subject: "Verify your email",
-      html: `<p>Hello ${user.name},</p>
-             <p>Click <a href="http://localhost:3000/verify/${verificationToken}">here</a> to verify your email.</p>`,
-    };
+// Login
+app.post("/api/auth/login", async (req, res) => {
+  try {
+    const { email, password } = req.body;
+    const normalizedEmail = email.toLowerCase();
 
-    await transporter.sendMail(mailOptions);
-    res.json({ message: "Verification email resent" });
+    const user = await User.findOne({ email: normalizedEmail });
+    if (!user) return res.status(400).json({ error: "User not found" });
+    if (!user.isVerified) return res.status(400).json({ error: "Please verify your email first" });
+
+    const isMatch = await bcrypt.compare(password, user.password);
+    console.log("Comparing:", password, user.password, isMatch);
+
+    if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
+
+    const token = jwt.sign({ id: user._id, email: user.email }, process.env.JWT_SECRET, { expiresIn: "1h" });
+    res.json({ message: "Login successful", token });
   } catch (err) {
     console.error(err);
     res.status(500).json({ error: "Server error" });
   }
 });
 
-// Forgot password
-app.post("/api/auth/resend-verify", async (req, res) => {
+// Forgot Password
+app.post("/api/auth/forgot-password", async (req, res) => {
   try {
     const { email } = req.body;
-    const user = await User.findOne({ email });
+    const normalizedEmail = email.toLowerCase();
+    const user = await User.findOne({ email: normalizedEmail });
     if (!user) return res.status(400).json({ error: "User not found" });
 
-    const resetToken = jwt.sign({ email }, "RESET_KEY", { expiresIn: "1h" });
+    const resetToken = jwt.sign({ email: normalizedEmail }, process.env.RESET_SECRET, { expiresIn: "1h" });
     user.resetToken = resetToken;
-    user.resetTokenExpiry = Date.now() + 3600000; // 1 hour
+    user.resetTokenExpiry = Date.now() + 3600000;
     await user.save();
 
     const mailOptions = {
-      from: "YOUR_EMAIL@gmail.com",
-      to: email,
+      from: process.env.EMAIL_USER,
+      to: normalizedEmail,
       subject: "Password Reset",
       html: `<p>Hello ${user.name},</p>
-             <p>Click <a href="http://localhost:3000/reset-password/${resetToken}">here</a> to reset your password. The link is valid for 1 hour.</p>`,
+             <p>Click <a href="${process.env.CLIENT_URL}/reset-password/${resetToken}">here</a> to reset your password. Link valid for 1 hour.</p>`,
     };
 
     await transporter.sendMail(mailOptions);
@@ -156,7 +176,7 @@ app.post("/api/auth/resend-verify", async (req, res) => {
   }
 });
 
-// Reset password (frontend should call this after user enters new password)
+// Reset Password
 app.post("/api/auth/reset-password/:token", async (req, res) => {
   try {
     const { token } = req.params;
@@ -180,25 +200,6 @@ app.post("/api/auth/reset-password/:token", async (req, res) => {
   }
 });
 
-// ---------------------- Login ----------------------
-app.post("/api/auth/login", async (req, res) => {
-  try {
-    const { email, password } = req.body;
-    const user = await User.findOne({ email });
-
-    if (!user) return res.status(400).json({ error: "User not found" });
-    if (!user.isVerified) return res.status(400).json({ error: "Please verify your email first" });
-
-    const isMatch = await bcrypt.compare(password, user.password);
-    if (!isMatch) return res.status(400).json({ error: "Invalid credentials" });
-
-    const token = jwt.sign({ id: user._id, email: user.email }, "SECRET_KEY", { expiresIn: "1h" });
-    res.json({ message: "Login successful", token });
-  } catch (err) {
-    console.error("Login error:", err);
-    res.status(500).json({ error: "Server error" });
-  }
-});
-
 // ---------------------- Server ----------------------
-app.listen(5000, () => console.log("Server running on port 5000"));
+const PORT = process.env.PORT || 5000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
