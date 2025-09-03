@@ -49,9 +49,9 @@ function App() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          name: "Test User",
-          email: "test@test.com",
-          password: "123456",
+          //name: "Test User",
+         // email: "test@test.com",
+          //password: "123456",
         }),
       });
       const data = await response.json();
