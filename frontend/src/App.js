@@ -1,8 +1,19 @@
 import React, { useState, useEffect } from "react";
 import "bootstrap/dist/css/bootstrap.min.css";
-import { FaEdit, FaExclamationCircle, FaTrash } from "react-icons/fa";
+import { FaEdit, FaTrash } from "react-icons/fa";
+import { useParams } from "react-router-dom";
+
 
 function App() {
+  // ---------------------- Login states ----------------------
+  const { token } = useParams(); // get the token from URL
+  const [isLoggedIn, setIsLoggedIn] = useState(false);
+  const [loginData, setLoginData] = useState({ email: "", password: "" });
+  const [activateEmail, setActivateEmail] = useState("");
+  const [generalError, setGeneralError] = useState("");
+  const [emailError, setEmailError] = useState("");
+
+  // ---------------------- Form & records ----------------------
   const [input, setInput] = useState({
     name: "",
     message: "",
@@ -16,6 +27,7 @@ function App() {
   const [editId, setEditId] = useState(null);
   const [records, setRecords] = useState([]);
 
+  // ---------------------- Fetch records ----------------------
   const fetchRecords = () => {
     fetch("http://localhost:5000/api/data")
       .then((res) => res.json())
@@ -24,9 +36,122 @@ function App() {
   };
 
   useEffect(() => {
-    fetchRecords();
-  }, []);
+    if (!token) return;
+    fetch(`http://localhost:5000/api/auth/verify/${token}`)
+      .then(res => res.text())
+      .then(msg => alert(msg))
+      .catch(err => console.error(err));
+  }, [token]);
 
+  // ---------------------- Register ----------------------
+  const handleRegister = async () => {
+    try {
+      const response = await fetch("http://localhost:5000/api/auth/register", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: "Test User",
+          email: "test@test.com",
+          password: "123456",
+        }),
+      });
+      const data = await response.json();
+      alert(data.message || data.error);
+    } catch (error) {
+      console.error("Error registering:", error);
+      alert("Failed to register");
+    }
+  };
+
+  // ---------------------- Activate Account ----------------------
+  const handleActivateChange = (e) => setActivateEmail(e.target.value);
+
+  // ---------------------- Forgot Password ----------------------
+  const handleForgotPassword = () => {
+    const email = prompt("Please enter your registered email:");
+    if (!email) return;
+    alert("Forgot password feature is not implemented yet"); // placeholder
+  };
+
+  // ---------------------- Login ----------------------
+  const handleLoginChange = (e) => {
+    const { name, value } = e.target;
+    setLoginData((prev) => ({ ...prev, [name]: value }));
+  };
+
+  const handleLogin = async (e) => {
+    e.preventDefault();
+    setGeneralError("");
+    setEmailError("");
+
+    if (!loginData.email || !loginData.password) {
+      alert("Please enter email & password");
+      return;
+    }
+
+    try {
+      const response = await fetch("http://localhost:5000/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: loginData.email,
+          password: loginData.password,
+        }),
+      });
+
+      const data = await response.json();
+
+      if (!response.ok) {
+        if (data.error === "Please verify your email first") {
+          setGeneralError("An error occurred. Please review.");
+          setEmailError("No account found with this email address");
+        } else if (data.error === "User not found") {
+          setGeneralError("An error occurred. Please review.");
+          setEmailError("No account found with this email address");
+        } else if (data.error === "Invalid credentials") {
+          setGeneralError("Invalid email or password.");
+        } else {
+          setGeneralError("Server error. Please try again later.");
+        }
+        return;
+      }
+
+      // Login success
+      localStorage.setItem("token", data.token);
+      setGeneralError("");
+      setEmailError("");
+      setIsLoggedIn(true);
+      alert("Login successful!");
+    } catch (err) {
+      console.error(err);
+      setGeneralError("Network error. Please try again.");
+    }
+  };
+
+  const handleActivate = async (e) => {
+  e.preventDefault();
+  try {
+    const res = await fetch(`http://localhost:5000/api/auth/resend-verify`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ email: activateEmail }),
+    });
+    const data = await res.json();
+    alert(data.message || data.error);
+  } catch (err) {
+    console.error(err);
+    alert("Activation failed");
+  }
+};
+
+
+  // ---------------------- Logout ----------------------
+  const handleLogout = () => {
+    setIsLoggedIn(false);
+    setLoginData({ email: "", password: "" });
+  };
+
+  // ---------------------- Form Handlers ----------------------
   const handleChange = (e) => {
     const { name, value, type, checked } = e.target;
     setInput((prev) => ({
@@ -115,6 +240,56 @@ function App() {
     setEditId(null);
   };
 
+  // ---------------------- Render ----------------------
+  if (!isLoggedIn) {
+    return (
+      <div className="d-flex min-vh-100">
+        {/* Left - Login */}
+        <div className="w-50 d-flex flex-column justify-content-center align-items-center" style={{ backgroundColor: "white" }}>
+          <div className="w-75">
+            {generalError && <div className="alert alert-danger text-center">{generalError}</div>}
+            <h2 className="mb-4">Account Login</h2>
+            <form onSubmit={handleLogin}>
+              <div className="mb-3">
+                <label>Email Address</label>
+                <input type="email" name="email" value={loginData.email} onChange={handleLoginChange} className="form-control" required />
+                {emailError && <div className="text-danger small mt-1">{emailError}</div>}
+              </div>
+              <div className="mb-3">
+                <label>Password</label>
+                <input type="password" name="password" value={loginData.password} onChange={handleLoginChange} className="form-control" required />
+              </div>
+              <button className="btn btn-primary w-100">Login</button>
+            </form>
+            <div className="mt-2">
+              <button type="button" className="btn btn-link p-0" onClick={handleForgotPassword}>
+                I forgot my password
+              </button>
+            </div>
+          </div>
+        </div>
+
+        {/* Right - Activate */}
+        <div className="w-50 d-flex flex-column justify-content-center align-items-center" style={{ backgroundColor: "#cce7ff" }}>
+          <div className="w-75">
+            <h2 className="mb-4">Activate Account</h2>
+            <form onSubmit={handleActivate}>
+              <div className="mb-3">
+                <label>Email Address</label>
+                <input type="email" name="email" value={activateEmail} onChange={handleActivateChange} className="form-control" placeholder="Enter your email" required />
+              </div>
+              <button className="btn btn-primary w-100">Continue</button>
+            </form>
+            <p className="mt-3 text-center" style={{ fontSize: "0.9rem" }}>
+              <strong>Note:</strong> Please use the email address sent to you in the welcome email.
+            </p>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  // DASHBOARD + EXISTING FORM & TABLE
   return (
     <div
       className="min-vh-100 py-5"
@@ -123,9 +298,12 @@ function App() {
       }}
     >
       <div className="container">
-        <h2 className="text-center mb-5 fw-bold text-dark shadow-sm p-3 bg-white rounded-3">
-          FrontEnd-BackEnd Project
-        </h2>
+        <div className="d-flex justify-content-between align-items-center mb-4">
+          <h2 className="fw-bold text-dark">FrontEnd-BackEnd Project</h2>
+          <button className="btn btn-danger" onClick={handleLogout}>
+            Logout
+          </button>
+        </div>
 
         {/* FORM */}
         <div className="card shadow-lg border-0 rounded-4 mb-5">
@@ -249,7 +427,7 @@ function App() {
                   className="btn btn-secondary ms-3 px-4 shadow-sm"
                   onClick={resetForm}
                 >
-                  Cancel <FaExclamationCircle />
+                  Cancel
                 </button>
               )}
             </div>
