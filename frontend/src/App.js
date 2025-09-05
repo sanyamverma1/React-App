@@ -1,7 +1,7 @@
 // src/App.js
 import React, { useState } from "react";
 import Dashboard from "./Dashboard";
-import 'bootstrap/dist/css/bootstrap.min.css';
+import "bootstrap/dist/css/bootstrap.min.css";
 
 function App() {
   const [isLoggedIn, setIsLoggedIn] = useState(false);
@@ -13,26 +13,56 @@ function App() {
     setLoginData({ ...loginData, [e.target.name]: e.target.value });
   };
 
-  const handleLogin = (e) => {
+  const handleLogin = async (e) => {
     e.preventDefault();
-    // Simulate login
-    if (loginData.email && loginData.password) setIsLoggedIn(true);
-    else setGeneralError("Please enter email and password");
+    setGeneralError("");
+
+    try {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(loginData),
+      });
+
+      const data = await response.json();
+
+      if (response.ok) {
+        localStorage.setItem("token", data.token);
+        setIsLoggedIn(true);
+      } else {
+        setGeneralError(data.error || "Login failed");
+      }
+    } catch (err) {
+      console.error(err);
+      setGeneralError("Server error. Try again later.");
+    }
   };
 
-  const handleActivate = (e) => {
+  const handleActivate = async (e) => {
     e.preventDefault();
-    alert(`Activation email: ${activateEmail}`);
+    try {
+      const response = await fetch(`${process.env.REACT_APP_API_URL}/api/auth/activate`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: activateEmail }),
+      });
+      const data = await response.json();
+      alert(response.ok ? data.message : data.error);
+    } catch (err) {
+      alert("Server error. Try again later.");
+    }
   };
 
   if (!isLoggedIn) {
     return (
       <div className="d-flex min-vh-100">
         {/* Left - Login */}
-        <div className="w-50 d-flex flex-column justify-content-center align-items-center p-4">
-          <h2 className="mb-3">Login</h2>
+        <div className="w-50 d-flex flex-column justify-content-center align-items-center">
+          <div className="w-75">
+          <h2 className="mb-4">Account Login</h2>
           {generalError && <div className="alert alert-danger">{generalError}</div>}
           <form className="w-75" onSubmit={handleLogin}>
+            <label>Email Address</label>
             <input
               name="email"
               type="email"
@@ -42,6 +72,7 @@ function App() {
               onChange={handleLoginChange}
               required
             />
+            <label>Password</label>
             <input
               name="password"
               type="password"
@@ -51,9 +82,9 @@ function App() {
               onChange={handleLoginChange}
               required
             />
-            <button type="submit" className="btn btn-primary w-100">Login</button>
+            <button type="submit" className="btn btn-primary px-4">Login</button>
           </form>
-          <button className="btn btn-link mt-2 p-0">I forgot my password</button>
+        </div>
         </div>
 
         {/* Right - Activate */}
@@ -73,10 +104,11 @@ function App() {
                   required
                 />
               </div>
-              <button type="submit" className="btn btn-primary w-100">Continue</button>
+              <button type="submit" className="btn btn-primary px-4">Continue</button>
             </form>
             <p className="mt-3 text-center" style={{ fontSize: "0.9rem" }}>
-              <strong>Note:</strong> Please use the email address sent to you in the welcome email.
+              <strong>Note:</strong> Please use the email address sent to you in the welcome 
+                    email containing your biling contract.
             </p>
           </div>
         </div>
@@ -84,7 +116,7 @@ function App() {
     );
   }
 
-  return <Dashboard />;
+  return <Dashboard setIsLoggedIn={setIsLoggedIn} />;
 }
 
 export default App;

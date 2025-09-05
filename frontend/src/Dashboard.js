@@ -1,11 +1,15 @@
 // src/Dashboard.js
 import React, { useState } from "react";
-import { PieChart, Pie, Cell, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from "recharts";
+import {
+  PieChart,Pie,Cell,Tooltip,BarChart,Bar,XAxis,YAxis,CartesianGrid,ResponsiveContainer,
+} from "recharts";
 import Calendar from "react-calendar";
-import 'react-calendar/dist/Calendar.css';
-import 'bootstrap/dist/css/bootstrap.min.css';
+import "react-calendar/dist/Calendar.css";
+import "bootstrap/dist/css/bootstrap.min.css";
+import { FaPlus, FaFileInvoice, FaMoneyBillAlt } from "react-icons/fa"; // example icons
 
-function Dashboard() {
+
+export default function Dashboard() {
   const [date, setDate] = useState(new Date());
 
   const accountStatusData = [
@@ -19,159 +23,297 @@ function Dashboard() {
   ];
 
   const weeklyCashReceipts = [
-    { week: "May 5", value: 1000 },
-    { week: "May 12", value: 1800 },
-    { week: "May 17", value: 2200 },
-    { week: "May 25", value: 1500 },
-    { week: "May 31", value: 2313 },
+    { week: "May 5", $: 1000 },
+    { week: "May 12", $: 1800 },
+    { week: "May 17", $: 2200 },
+    { week: "May 25", $: 1500 },
+    { week: "May 31", $: 2313 },
   ];
 
-  const COLORS = ["#8884d8", "#FF8042", "#FFBB28", "#FF6666", "#00C49F", "#0088FE", "#AA66CC"];
+  const COLORS = [
+    "#7C4DFF",
+    "#FF8A65",
+    "#FFD54F",
+    "#FF6B6B",
+    "#4CAF50",
+    "#42A5F5",
+    "#9C27B0",
+  ];
 
   return (
-    <div className="d-flex" style={{ height: "100vh" }}>
+    <div className="d-flex" style={{ minHeight: "100vh" }}>
       {/* Sidebar */}
-      <div className="bg-dark text-white p-3" style={{ width: "250px" }}>
-        <h5 className="mb-4">Dashboard - Admin</h5>
-        <ul className="nav flex-column">
-          <li className="nav-item"><a className="nav-link text-white" href="#">Dashboard</a></li>
-          <li className="nav-item"><a className="nav-link text-white" href="#">New Accounts</a></li>
-          <li className="nav-item"><a className="nav-link text-white" href="#">Accounts</a></li>
-          <li className="nav-item"><a className="nav-link text-white" href="#">Client Management</a></li>
-          <li className="nav-item"><a className="nav-link text-white" href="#">Payments</a></li>
-          <li className="nav-item"><a className="nav-link text-white" href="#">Reports</a></li>
-          <li className="nav-item"><a className="nav-link text-white" href="#">Letters</a></li>
-          <li className="nav-item"><a className="nav-link text-white" href="#">InfinitiONE</a></li>
-        </ul>
-      </div>
+      <aside
+        className="p-3"
+        style={{
+          width: 220,
+          minHeight: "100vh",
+          backgroundColor: "#f8f9fa", // greyish-white
+          borderRight: "1px solid #dee2e6",
+        }}
+      >
+        <div style={{ marginTop: 150 }}> 
+          <div className="d-flex flex-column gap-2">
+            {/* Highlighted Dashboard button */}
+            <button className="btn btn-primary text-start">Dashboard</button>
 
-      {/* Main Content */}
-      <div className="flex-grow-1 p-4">
+          {/* Navigation */}
+            {/* Links starting from Accounts */}
+            <a href="#" className="text-decoration-none text-dark mt-3">Accounts</a>
+            <hr className="my-1" />
+            <a href="#" className="text-decoration-none text-dark">New Accounts</a>
+            <hr className="my-1" />
+            <a href="#" className="text-decoration-none text-dark">Client Management</a>
+            <hr className="my-1" />
+            <a href="#" className="text-decoration-none text-dark">Payments</a>
+            <hr className="my-1" />
+            <a href="#" className="text-decoration-none text-dark">Reports</a>
+            <hr className="my-1" />
+            <a href="#" className="text-decoration-none text-dark">Letters</a>
+            <hr className="my-1" />
+            <a href="#" className="text-decoration-none text-dark">InfinitiONE</a>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main */}
+      <main className="flex-grow-1">
         {/* Banner */}
-        <div className="alert alert-warning text-center">
-          Heads up! Monday October 9th is a bank holiday. ACH activity may be delayed.
+        <div className="alert alert-warning text-center mb-3">
+        ⚠️ Heads up! Monday October 9th is a bank holiday. ACH activity may be delayed.
         </div>
 
-        {/* Top Bar */}
-        <div className="d-flex justify-content-between align-items-center mb-4">
-          <h3>Dashboard</h3>
-          <div>
-
-            <div className="d-flex gap-2">
-                <button className="btn btn-outline-primary">Search Everything</button>           
-                <button className="btn btn-primary">Search</button>           
-            </div>
-            <span className="me-3">Welcome, Aaron</span>
-            <a href="#" className="me-2">My Account</a>
-            <a href="#">Log Out</a>
-          </div>
-        </div>
-
-        {/* Grid Layout */}
-        <div className="row">
-          {/* Calendar & Action Items */}
-          <div className="col-md-4 mb-4">
-            <div className="card p-4 shadow-sm" style={{ backgroundColor: "#e6f2ff", border: "1px solid #cce6ff" }}>
-              <h4>Action Items</h4>
-              <Calendar value={date} onChange={setDate} />
-              <div className="mt-3">
-              <h5>Action Insights</h5>
+        {/* Top bar */}
+        <div className="d-flex justify-content-between align-items-center mb-3">
+          <h3 className="m-0">Dashboard</h3>
+            <div className="d-flex align-items-center gap-5">
+              {/* Search input with button */}
+              <div className="input-group input-group-sm" style={{ maxWidth: 300 }}>
+                <input
+                  type="text"
+                  className="form-control"
+                  placeholder="Search Everything..."
+                />
+                <button className="btn btn-primary" type="button">Search</button>
               </div>
-              <div className="mt">
-                <h12>Upcoming Expirations</h12>
-                <ul>
-                  <li>223-214  Michael Fanelli  5/18/25</li>
-                  <li>624-46431  Comp Key  5/20/25</li>
-                  <li>5297-955639 Tamara White  5/25/25</li>
-                </ul>
-                <h6>Upcoming Renewals</h6>
-                <ul>
-                  <li>624-56 Elizabeth Novotny 5/19/25</li>
-                  <li>5397-954 Sherryl Atkins  5/23/25</li>
-                  <li>5297-959476 Monica Sparaco  5/29/25</li>
-                </ul>
-              </div>
+
+              {/* Spacer */}
+              <span className="ms-auto">Welcome, Aaron</span>
+
+              {/* Links */}
+              <a href="#" className="ms-3">My Account</a>
+              <a href="#" className="ms-2">Log Out</a>
             </div>
           </div>
+        
 
-          
+        {/* Layout: left = Action Items, right = everything else (nested rows) */}
+        <div className="row g-3">
+          {/* Left column: Action Items (narrow) */}
+          <div className="col-md-3">
+            <div
+              className="card h-100 shadow-sm"
+              style={{ minHeight: 560, background: "#eaf6ff", borderColor: "#d8eefb" }}
+            >
+              <div className="card-body d-flex flex-column">
+                <h5 className="card-title">Action Items</h5>
 
-          {/* Reports & Quick Links */}
-          <div className="col-md-8 mb-4">
-            <div className="row">
-              <div className="col-md-6">
-                <div className="card p-3 mb-3">
-                  <h5>Reports</h5>
-                  <div className="d-flex gap-2">
-                    <button className="btn btn-primary">Report Builder</button>
-                    <button className="btn btn-primary">Report Queue</button>
-                  </div>
-                    <ul>
-                    <li><a href="#">Weekly Cash Receipts</a></li>
-                    <li><a href="#">Cash Management</a></li>
-                    <li><a href="#">Client Management</a></li>
-                    <li><a href="#">Batch Summary</a></li>
-                    <li><a href="#">New Account</a></li>
-                    <li><a href="#">Renewal</a></li>
-                    <li><a href="#">Fading</a></li>
-                  </ul>
+                {/* Calendar */}
+                <div style={{ maxWidth: "100%", marginBottom: 12 }}>
+                  <Calendar value={date} onChange={setDate} />
                 </div>
-              </div>
 
-              <div className="col-md-6">
-                <div className="card p-3 mb-3">
-                  <h5>Quick Links</h5>
-                  <div className="d-grid gap-2">
-                    <button className="btn btn-primary">Add Contract</button>
-                    <button className="btn btn-primary">Add Account</button>
-                    <button className="btn btn-primary">Add Client</button>
-                    <button className="btn btn-primary">Add Payment</button>
-                    <button className="btn btn-primary">Report Payment</button>
-                    <button className="btn btn-primary">Issue Credit</button>
+                {/* Lists (compact) */}
+                <div className="mt-2">
+                  <h6 className="small">Action Insights</h6>
+                  <div className="small mb-2">
+                    <h12>Upcoming Expirations</h12>
+                    <ul className="small mt-1">
+                      {[
+                      "223-214    Michael Fanelli 5/18/25",
+                      "624-46431 Comp Key 5/20/25",
+                      "5297-955639 Tamara White  5/25/25",
+                    ].map((item, idx) => (
+                      <li
+                        key={idx}
+                        className="mb-1"
+                        style={{ color: "#007bff", fontWeight: 500 }}
+                      >
+                        {item}
+                      </li>
+                    ))}
+                    </ul>
+                  </div>
+
+                  <div className="small">
+                    <h12>Upcoming Renewals</h12>
+                    <ul className="small mt-1">
+                      {[
+                      "624-56 Elizabeth Novotny  5/19/25",
+                      "5397-954 Sherryl Atkins  5/23/25",
+                      "5297-959476 Monica Sparaco  5/29/25",
+                      ].map((item, idx) => (
+                      <li
+                        key={idx}
+                        className="mb-1"
+                        style={{ color: "#007bff", fontWeight: 500 }}
+                      >
+                        {item}
+                      </li>
+                    ))}
+                    </ul>
                   </div>
                 </div>
+
+                {/* keep footer spacing so card fills height regardless of content */}
+                <div className="mt-auto" />
               </div>
             </div>
           </div>
 
-          {/* Charts */}
-          <div className="col-md-6 mb-4">
-            <div className="card p-3">
-              <h5>Account Status</h5>
-              <PieChart width={300} height={300}>
-                <Pie
-                  data={accountStatusData}
-                  cx="50%"
-                  cy="50%"
-                  labelLine={false}
-                  outerRadius={100}
-                  dataKey="value"
+          {/* Right column: nested rows so bottom charts align under reports/quick links */}
+          <div className="col-md-9">
+            {/* Top row inside right column: Reports + Quick Links */}
+            <div className="row g-3">
+              <div className="col-md-7">
+                <div
+                  className="card shadow-sm h-100"
+                  style={{ minHeight: 240, overflowY: "auto" }}
                 >
-                  {accountStatusData.map((entry, index) => (
-                    <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
-                  ))}
-                </Pie>
-                <Tooltip />
-              </PieChart>
-            </div>
-          </div>
+                  <div className="card-body">
+                    <h5 className="card-title">Reports</h5>
+                    <div className="mb-2">
+                      <button className="btn btn-primary btn-sm me-2">Report Builder</button>
+                      <button className="btn btn-primary btn-sm">Report Queue</button>
+                    </div>
+                    <ul className="small mb-0">
+                      <li><a href="#">Weekly Cash Receipts</a></li>
+                      <li><a href="#">Cash Management</a></li>
+                      <li><a href="#">Client Management</a></li>
+                      <li><a href="#">Batch Summary</a></li>
+                      <li><a href="#">New Account</a></li>
+                      <li><a href="#">Renewal</a></li>
+                      <li><a href="#">Fading</a></li>
+                    </ul>
+                  </div>
+                </div>
+              </div>
 
-          <div className="col-md-6 mb-4">
-            <div className="card p-3">
-              <h5>Weekly Cash Receipts</h5>
-              <BarChart width={350} height={250} data={weeklyCashReceipts}>
-                <CartesianGrid strokeDasharray="3 3" />
-                <XAxis dataKey="week" />
-                <YAxis />
-                <Tooltip />
-                <Bar dataKey="value" fill="#8884d8" />
-              </BarChart>
+              <div className="col-md-5">
+                <div
+                  className="card shadow-sm h-100"
+                  style={{ minHeight: 240, overflowY: "auto" }}
+                >
+                  <div className="card-body">
+                    <h5 className="card-title">Quick Links</h5>
+
+                  <div className="row g-2">
+                    {[
+                      { label: "Add Contract", icon: <FaPlus /> },
+                      { label: "Add Account", icon: <FaPlus /> },
+                      { label: "Add Client", icon: <FaPlus /> },
+                      { label: "Add Payment", icon: <FaMoneyBillAlt /> },
+                      { label: "Report Payment", icon: <FaFileInvoice /> },
+                      { label: "Issue Credit", icon: <FaMoneyBillAlt /> },
+                    ].map((item, idx) => (
+                      <div className="col-4 col-md-4" key={idx}>
+                        <button
+                          className="btn btn-primary w-100 d-flex flex-column align-items-center justify-content-center"
+                          style={{ height: 80, borderRadius: 8 }}
+                        >
+                          <div style={{ fontSize: 24 }}>{item.icon}</div>
+                          <div style={{ fontSize: 12, marginTop: 4 }}>{item.label}</div>
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
-        </div>
-      </div>
+
+            {/* Bottom row inside right column: Account Status + Weekly Cash Receipts */}
+            <div className="row g-3 mt-0" style={{ marginTop: 12 }}>
+              <div className="col-md-6">
+                <div className="card shadow-sm h-100" style={{ minHeight: 300 }}>
+                  <div className="card-body">
+                    <h5 className="card-title">Account Status</h5>
+
+                    <div className="d-flex align-items-center" style={{ gap: 16 }}>
+                      {/* Donut chart */}
+                      <div style={{ width: "60%", height: 240 }}>
+                        <ResponsiveContainer width="100%" height="100%">
+                          <PieChart>
+                            <Pie
+                              data={accountStatusData}
+                              dataKey="value"
+                              nameKey="name"
+                              innerRadius={60}
+                              outerRadius={90}
+                              paddingAngle={2}
+                              startAngle={90}
+                              endAngle={-270}
+                              stroke="#fff"
+                            >
+                              {accountStatusData.map((_, idx) => (
+                                <Cell key={idx} fill={COLORS[idx % COLORS.length]} />
+                              ))}
+                            </Pie>
+                            <Tooltip />
+                          </PieChart>
+                        </ResponsiveContainer>
+                      </div>
+
+                      {/* Legend (right) */}
+                      <div style={{ width: "40%" }}>
+                        <ul className="m-0 p-0" style={{ listStyle: "none" }}>
+                          {accountStatusData.map((item, idx) => (
+                            <li key={idx} className="d-flex justify-content-between align-items-center mb-2">
+                              <div className="d-flex align-items-center">
+                                <span
+                                  style={{
+                                    width: 14,
+                                    height: 14,
+                                    display: "inline-block",
+                                    background: COLORS[idx % COLORS.length],
+                                    borderRadius: 3,
+                                    marginRight: 8,
+                                  }}
+                                />
+                                <span className="small">{item.name}</span>
+                              </div>
+                              <span className="small fw-semibold">{item.value}</span>
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div className="col-md-6">
+                <div className="card shadow-sm h-100" style={{ minHeight: 300 }}>
+                  <div className="card-body">
+                    <h5 className="card-title">Weekly Cash Receipts</h5>
+                    <div style={{ width: "100%", height: 240 }}>
+                      <ResponsiveContainer width="100%" height="100%">
+                        <BarChart data={weeklyCashReceipts} margin={{ left: 0, right: 8 }}>
+                          <CartesianGrid strokeDasharray="3 3" />
+                          <XAxis dataKey="week" />
+                          <YAxis />
+                          <Tooltip />
+                          <Bar dataKey="$" fill="#7C4DFF" radius={[6, 6, 0, 0]} />
+                        </BarChart>
+                      </ResponsiveContainer>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div> {/* end bottom row */}
+          </div> {/* end right column */}
+        </div> {/* end main row */}
+      </main>
     </div>
   );
 }
-
-export default Dashboard;

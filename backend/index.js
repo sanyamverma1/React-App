@@ -14,12 +14,9 @@ app.use(express.json());
 
 // ---------------------- MongoDB Connection ----------------------
 mongoose
-  .connect(process.env.MONGO_URI, {
-    useNewUrlParser: true,
-    useUnifiedTopology: true,
-  })
-  .then(() => console.log(" MongoDB connected"))
-  .catch((err) => console.error(" MongoDB connection error:", err));
+  .connect(process.env.MONGO_URI)
+  .then(() => console.log("✅ MongoDB connected"))
+  .catch((err) => console.error("❌ MongoDB connection error:", err));
 
 // ---------------------- User Schema ----------------------
 const userSchema = new mongoose.Schema({
@@ -55,8 +52,9 @@ app.post("/api/auth/register", async (req, res) => {
 
     const normalizedEmail = email.toLowerCase();
     const existingUser = await User.findOne({ email: normalizedEmail });
-    if (existingUser)
+    if (existingUser) {
       return res.status(400).json({ error: "User already exists" });
+    }
 
     const hashedPassword = await bcrypt.hash(password, 10);
     const verificationToken = jwt.sign(
@@ -69,11 +67,9 @@ app.post("/api/auth/register", async (req, res) => {
       name,
       email: normalizedEmail,
       password: hashedPassword,
-      isVerified: false,
       verificationToken,
     });
 
-    console.log("Saving new user:", newUser);
     await newUser.save();
 
     const mailOptions = {
@@ -87,11 +83,8 @@ app.post("/api/auth/register", async (req, res) => {
     await transporter.sendMail(mailOptions);
     res.json({ message: "Registered! Check your email to verify your account" });
   } catch (err) {
-    console.error("Register error:", err);
-    if (err.code === 11000) {
-      return res.status(400).json({ error: "Email already registered" });
-    }
-    res.status(500).json({ error: "Server error" });
+    console.error("❌ Register error:", err);
+    res.status(500).json({ error: "Server error while registering" });
   }
 });
 
@@ -105,9 +98,9 @@ app.get("/api/auth/verify/:token", async (req, res) => {
     user.verificationToken = "";
     await user.save();
 
-    res.send("Email verified! You can now login.");
+    res.send("✅ Email verified! You can now login.");
   } catch (err) {
-    console.error("Verify error:", err);
+    console.error("❌ Verify error:", err);
     res.status(500).send("Server error");
   }
 });
@@ -115,7 +108,9 @@ app.get("/api/auth/verify/:token", async (req, res) => {
 // Manual Activation
 app.post("/api/auth/activate", async (req, res) => {
   try {
-    const email = req.body.email.toLowerCase();
+    const email = req.body.email?.toLowerCase();
+    if (!email) return res.status(400).json({ error: "Email is required" });
+
     const user = await User.findOne({ email });
     if (!user) return res.status(400).json({ error: "User not found" });
     if (user.isVerified)
@@ -125,11 +120,9 @@ app.post("/api/auth/activate", async (req, res) => {
     user.verificationToken = "";
     await user.save();
 
-    res.json({
-      message: "Account activated successfully. You can now log in.",
-    });
+    res.json({ message: "✅ Account activated successfully. You can now log in." });
   } catch (err) {
-    console.error("Activation error:", err);
+    console.error("❌ Activation error:", err);
     res.status(500).json({ error: "Server error while activating account" });
   }
 });
@@ -138,8 +131,12 @@ app.post("/api/auth/activate", async (req, res) => {
 app.post("/api/auth/login", async (req, res) => {
   try {
     const { email, password } = req.body;
-    const normalizedEmail = email.toLowerCase();
 
+    if (!email || !password) {
+      return res.status(400).json({ error: "Email and password required" });
+    }
+
+    const normalizedEmail = email.toLowerCase();
     const user = await User.findOne({ email: normalizedEmail });
     if (!user) return res.status(400).json({ error: "User not found" });
     if (!user.isVerified)
@@ -153,10 +150,11 @@ app.post("/api/auth/login", async (req, res) => {
       process.env.JWT_SECRET,
       { expiresIn: "1h" }
     );
-    res.json({ message: "Login successful", token });
+
+    res.json({ message: "✅ Login successful", token });
   } catch (err) {
-    console.error("Login error:", err);
-    res.status(500).json({ error: "Server error" });
+    console.error("❌ Login error:", err);
+    res.status(500).json({ error: "Server error while logging in" });
   }
 });
 
@@ -188,8 +186,8 @@ app.post("/api/auth/forgot-password", async (req, res) => {
     await transporter.sendMail(mailOptions);
     res.json({ message: "Password reset email sent" });
   } catch (err) {
-    console.error("Forgot password error:", err);
-    res.status(500).json({ error: "Server error" });
+    console.error("❌ Forgot password error:", err);
+    res.status(500).json({ error: "Server error while sending reset link" });
   }
 });
 
@@ -210,13 +208,13 @@ app.post("/api/auth/reset-password/:token", async (req, res) => {
     user.resetTokenExpiry = null;
     await user.save();
 
-    res.json({ message: "Password reset successfully" });
+    res.json({ message: "✅ Password reset successfully" });
   } catch (err) {
-    console.error("Reset password error:", err);
-    res.status(500).json({ error: "Server error" });
+    console.error("❌ Reset password error:", err);
+    res.status(500).json({ error: "Server error while resetting password" });
   }
 });
 
 // ---------------------- Server ----------------------
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
