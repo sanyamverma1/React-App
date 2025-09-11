@@ -15,12 +15,11 @@ app.use(express.json());
 // ---------------------- MongoDB Connection ----------------------
 mongoose
   .connect(process.env.MONGO_URI)
-  .then(() => console.log("✅ MongoDB connected"))
-  .catch((err) => console.error("❌ MongoDB connection error:", err));
+  .then(() => console.log("MongoDB connected"))
+  .catch((err) => console.error(" MongoDB connection error:", err));
 
 // ---------------------- User Schema ----------------------
 const userSchema = new mongoose.Schema({
-  name: String,
   email: { type: String, unique: true },
   password: String,
   isVerified: { type: Boolean, default: false },
@@ -42,51 +41,55 @@ const transporter = nodemailer.createTransport({
 
 // ---------------------- Auth Routes ----------------------
 
-// Register
-app.post("/api/auth/register", async (req, res) => {
-  try {
-    const { name, email, password } = req.body;
-    if (!name || !email || !password) {
-      return res.status(400).json({ error: "All fields are required" });
+  // Register
+  app.post("/api/auth/register", async (req, res) => {
+    try {
+      const { email, password } = req.body;
+      if (!email || !password) {
+        return res.status(400).json({ error: "All fields are required" });
+      }
+
+      const normalizedEmail = email.toLowerCase();
+      const existingUser = await User.findOne({ email: normalizedEmail });
+      if (existingUser) {
+        return res.status(400).json({ error: "User already exists" });
+      }
+
+      const hashedPassword = await bcrypt.hash(password, 10);
+      const verificationToken = jwt.sign(
+        { email: normalizedEmail },
+        process.env.JWT_SECRET,
+        { expiresIn: "1d" }
+      );
+
+      const newUser = new User({
+        email: normalizedEmail,
+        password: hashedPassword,
+        verificationToken,
+      });
+
+      await newUser.save();
+
+      // Send verification email, but don't fail registration if email fails
+      const mailOptions = {
+        from: process.env.EMAIL_USER,
+        to: normalizedEmail,
+        subject: "Verify your email",
+        html: `<p>Hello,</p>
+              <p>Click <a href="${process.env.CLIENT_URL}/verify/${verificationToken}">here</a> to verify your email.</p>`,
+      };
+
+      transporter.sendMail(mailOptions).catch((err) => {
+        console.error("Mail sending failed:", err);
+      });
+
+      res.status(200).json({ message: "Registered! Check your email to verify your account" });
+    } catch (err) {
+      console.error("Register error:", err);
+      res.status(500).json({ error: "Server error while registering" });
     }
+  });
 
-    const normalizedEmail = email.toLowerCase();
-    const existingUser = await User.findOne({ email: normalizedEmail });
-    if (existingUser) {
-      return res.status(400).json({ error: "User already exists" });
-    }
-
-    const hashedPassword = await bcrypt.hash(password, 10);
-    const verificationToken = jwt.sign(
-      { email: normalizedEmail },
-      process.env.JWT_SECRET,
-      { expiresIn: "1d" }
-    );
-
-    const newUser = new User({
-      name,
-      email: normalizedEmail,
-      password: hashedPassword,
-      verificationToken,
-    });
-
-    await newUser.save();
-
-    const mailOptions = {
-      from: process.env.EMAIL_USER,
-      to: normalizedEmail,
-      subject: "Verify your email",
-      html: `<p>Hello ${name},</p>
-             <p>Click <a href="${process.env.CLIENT_URL}/verify/${verificationToken}">here</a> to verify your email.</p>`,
-    };
-
-    await transporter.sendMail(mailOptions);
-    res.json({ message: "Registered! Check your email to verify your account" });
-  } catch (err) {
-    console.error("❌ Register error:", err);
-    res.status(500).json({ error: "Server error while registering" });
-  }
-});
 
 // Verify Email
 app.get("/api/auth/verify/:token", async (req, res) => {
@@ -98,9 +101,9 @@ app.get("/api/auth/verify/:token", async (req, res) => {
     user.verificationToken = "";
     await user.save();
 
-    res.send("✅ Email verified! You can now login.");
+    res.send("Email verified! You can now login.");
   } catch (err) {
-    console.error("❌ Verify error:", err);
+    console.error("Verify error:", err);
     res.status(500).send("Server error");
   }
 });
@@ -112,7 +115,7 @@ app.post("/api/auth/activate", async (req, res) => {
     if (!email) return res.status(400).json({ error: "Email is required" });
 
     const user = await User.findOne({ email });
-    if (!user) return res.status(400).json({ error: "User not found" });
+    if (!user) return res.status(400).json({ error: "Sorry. That email address cannot be found" });
     if (user.isVerified)
       return res.status(400).json({ error: "Account already activated" });
 
@@ -120,9 +123,9 @@ app.post("/api/auth/activate", async (req, res) => {
     user.verificationToken = "";
     await user.save();
 
-    res.json({ message: "✅ Account activated successfully. You can now log in." });
+    res.json({ message: "Account activated successfully. You can now log in." });
   } catch (err) {
-    console.error("❌ Activation error:", err);
+    console.error("Activation error:", err);
     res.status(500).json({ error: "Server error while activating account" });
   }
 });
@@ -151,9 +154,9 @@ app.post("/api/auth/login", async (req, res) => {
       { expiresIn: "1h" }
     );
 
-    res.json({ message: "✅ Login successful", token });
+    res.json({ message: "Login successful", token });
   } catch (err) {
-    console.error("❌ Login error:", err);
+    console.error("Login error:", err);
     res.status(500).json({ error: "Server error while logging in" });
   }
 });
@@ -186,7 +189,7 @@ app.post("/api/auth/forgot-password", async (req, res) => {
     await transporter.sendMail(mailOptions);
     res.json({ message: "Password reset email sent" });
   } catch (err) {
-    console.error("❌ Forgot password error:", err);
+    console.error("Forgot password error:", err);
     res.status(500).json({ error: "Server error while sending reset link" });
   }
 });
@@ -208,13 +211,13 @@ app.post("/api/auth/reset-password/:token", async (req, res) => {
     user.resetTokenExpiry = null;
     await user.save();
 
-    res.json({ message: "✅ Password reset successfully" });
+    res.json({ message: "Password reset successfully" });
   } catch (err) {
-    console.error("❌ Reset password error:", err);
+    console.error("Reset password error:", err);
     res.status(500).json({ error: "Server error while resetting password" });
   }
 });
 
 // ---------------------- Server ----------------------
 const PORT = process.env.PORT || 5000;
-app.listen(PORT, () => console.log(`🚀 Server running on port ${PORT}`));
+app.listen(PORT, () => console.log(` Server running on port ${PORT}`));
