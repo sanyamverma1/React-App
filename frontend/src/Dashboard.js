@@ -310,9 +310,9 @@ export default function Dashboard() {
                   </div>
                 </div>
               </div>
-            </div> {/* end bottom row */}
-          </div> {/* end right column */}
-        </div> {/* end main row */}
+            </div> 
+          </div> 
+        </div> 
       </main>
     </div>
   );
