@@ -1,3 +1,4 @@
+// src/App.js
 import React, { useState, useEffect } from "react";
 import {
   BrowserRouter as Router,
@@ -30,7 +31,7 @@ function App() {
   // ---------------------- Activate Account ----------------------
   const [activateEmail, setActivateEmail] = useState("");
   const [activateError, setActivateError] = useState("");
-  const [activateStatus, setActivateStatus] = useState(""); // "", "success", "waiting", "proceed"
+  const [activateStatus, setActivateStatus] = useState(""); // "", "success", "proceed"
 
   // ---------------------- Forgot Password ----------------------
   const [forgotEmail, setForgotEmail] = useState("");
@@ -99,9 +100,7 @@ function App() {
       const data = await response.json();
 
       if (response.ok) {
-        // ✅ After account creation → move to "success" so user sees inbox message
         setRegisterSuccess(true);
-        setActivateStatus("success");
       } else {
         setRegisterError(data.error || "Account creation failed.");
       }
@@ -128,9 +127,13 @@ function App() {
       const data = await response.json();
 
       if (response.ok) {
-        setActivateStatus("success"); // ✅ show inbox message
+        setActivateStatus("success"); // wait for email link
       } else {
-        setActivateError(data.error || "Activation failed.");
+        if (data.error === "Account already activated") {
+          setActivateStatus("proceed"); // skip to create
+        } else {
+          setActivateError(data.error || "Activation failed.");
+        }
       }
     } catch (err) {
       setActivateError("Server error. Try again later.");
@@ -183,11 +186,14 @@ function App() {
           const response = await fetch(
             `${process.env.REACT_APP_API_URL}/api/auth/verify/${token}`
           );
+          const data = await response.json();
+
           if (response.ok) {
+            setActivateEmail(data.email);
             setActivateStatus("proceed");
-            navigate("/"); // back to Create Account / Login page
+            navigate("/"); // back to main page → Create Account form shows
           } else {
-            setActivateError("Verification failed.");
+            setActivateError(data.error || "Verification failed.");
           }
         } catch {
           setActivateError("Server error during verification.");
@@ -204,265 +210,218 @@ function App() {
   }
 
   // ---------------------- JSX ----------------------
-  if (isLoggedIn) {
-    return <Dashboard setIsLoggedIn={setIsLoggedIn} onLogout={handleLogout} />;
-  }
+if (isLoggedIn) {
+  return <Dashboard setIsLoggedIn={setIsLoggedIn} onLogout={handleLogout} />;
+}
 
-  return (
-    <Router>
-      <Routes>
-        <Route path="/verify/:token" element={<VerifyPage />} />
+return (
+  <Router>
+    <Routes>
+      {/* Verify link route */}
+      <Route path="/verify/:token" element={<VerifyPage />} />
 
-        <Route
-          path="*"
-          element={
-            <>
-              <div className="d-flex min-vh-100">
-                {/* Left - Login */}
-                <div className="w-50 d-flex justify-content-center align-items-center">
-                  <div style={{ width: "300px" }} className="d-flex flex-column">
-                    <div
-                      className="d-flex align-items-center mb-3"
-                      style={{ flexWrap: "wrap" }}
-                    >
-                      <img
-                        src={LoginIcon}
-                        alt="Login Icon"
-                        style={{
-                          width: "36px",
-                          height: "36px",
-                          marginRight: "8px",
-                        }}
-                      />
-                      <h2
-                        className="mb-0"
-                        style={{ fontSize: "1.25rem", flex: 1, minWidth: 0 }}
-                      >
-                        Account Login
-                      </h2>
-                    </div>
-
-                    {generalError && (
-                      <div className="alert alert-danger w-100">
-                        {generalError}
-                      </div>
-                    )}
-
-                    <form
-                      onSubmit={handleLogin}
-                      className="d-flex flex-column w-100"
-                    >
-                      <div className="mb-3 w-100">
-                        <label>Email Address</label>
-                        <input
-                          name="email"
-                          type="email"
-                          placeholder="Enter your email"
-                          className="form-control"
-                          value={loginData.email}
-                          onChange={handleLoginChange}
-                          required
-                        />
-                        {emailError && (
-                          <div className="text-danger small mt-1">
-                            {emailError}
-                          </div>
-                        )}
-                      </div>
-                      <div className="mb-3 w-100">
-                        <label>Password</label>
-                        <input
-                          name="password"
-                          type="password"
-                          placeholder="Enter your password"
-                          className="form-control"
-                          value={loginData.password}
-                          onChange={handleLoginChange}
-                          required
-                        />
-                      </div>
-                      <button
-                        type="submit"
-                        className="btn btn-primary w-50 mt-2"
-                      >
-                        Login
-                      </button>
-                    </form>
+      {/* Default route */}
+      <Route
+        path="*"
+        element={
+          <>
+            <div className="d-flex min-vh-100">
+              {/* Left - Login */}
+              <div className="w-50 d-flex justify-content-center align-items-center">
+                <div style={{ width: "300px" }} className="d-flex flex-column">
+                  <div className="d-flex align-items-center mb-3" style={{ flexWrap: "wrap" }}>
+                    <img src={LoginIcon} alt="Login Icon" style={{ width: "36px", height: "36px", marginRight: "8px" }} />
+                    <h2 className="mb-0" style={{ fontSize: "1.25rem", flex: 1, minWidth: 0 }}>Account Login</h2>
                   </div>
+
+                  {generalError && <div className="alert alert-danger w-100">{generalError}</div>}
+
+                  <form onSubmit={handleLogin} className="d-flex flex-column w-100">
+                    <div className="mb-3 w-100">
+                      <label>Email Address</label>
+                      <input
+                        name="email"
+                        type="email"
+                        placeholder="Enter your email"
+                        className="form-control"
+                        value={loginData.email}
+                        onChange={handleLoginChange}
+                        required
+                      />
+                      {emailError && <div className="text-danger small mt-1">{emailError}</div>}
+                    </div>
+                    <div className="mb-3 w-100">
+                      <label>Password</label>
+                      <input
+                        name="password"
+                        type="password"
+                        placeholder="Enter your password"
+                        className="form-control"
+                        value={loginData.password}
+                        onChange={handleLoginChange}
+                        required
+                      />
+                    </div>
+                    <button type="submit" className="btn btn-primary w-50 mt-2">Login</button>
+                    <p
+                      className="mt-2"
+                      style={{ cursor: "pointer", fontSize: "0.9rem", fontWeight: "bold", textDecoration: "underline", color: "#0d6efd" }}
+                      onClick={() => setForgotEmail(loginData.email || "")}
+                      data-bs-toggle="modal"
+                      data-bs-target="#forgotPasswordModal"
+                    >
+                      I forgot your password?
+                    </p>
+                  </form>
                 </div>
+              </div>
 
-                {/* Right - Activation & Create */}
-                <div
-                  className="w-50 d-flex flex-column justify-content-center align-items-center"
-                  style={{ backgroundColor: "#cce7ff" }}
-                >
-                  <div className="w-75">
-                    {/* Step 1: Enter Email to Start */}
-                    {!activateStatus && !registerSuccess && (
-                      <>
-                        <div
-                          className="d-flex align-items-center mb-3"
-                          style={{ flexWrap: "wrap" }}
-                        >
-                          <img
-                            src={LockIcon}
-                            alt="Lock Icon"
-                            style={{
-                              width: "36px",
-                              height: "36px",
-                              marginRight: "8px",
-                            }}
+              {/* Right - Activate then Create */}
+              <div
+                className="w-50 d-flex flex-column justify-content-center align-items-center"
+                style={{ backgroundColor: "#cce7ff" }}
+              >
+                <div className="w-75">
+                  {/* Step 1: Activate */}
+                  {!activateStatus && !registerSuccess && (
+                    <>
+                      <div className="d-flex align-items-center mb-3" style={{ flexWrap: "wrap" }}>
+                        <img src={LockIcon} alt="Lock Icon" style={{ width: "36px", height: "36px", marginRight: "8px" }} />
+                        <h2 className="mb-0" style={{ fontSize: "1.25rem", flex: 1, minWidth: 0 }}>Activate Account</h2>
+                      </div>
+
+                      {activateError && <div className="text-danger small mb-2"><strong>{activateError}</strong></div>}
+
+                      <form onSubmit={handleActivate}>
+                        <div className="mb-3">
+                          <label>Email Address</label>
+                          <input
+                            type="email"
+                            name="email"
+                            value={activateEmail}
+                            onChange={(e) => setActivateEmail(e.target.value)}
+                            className="form-control w-50"
+                            placeholder="Enter your email"
+                            required
                           />
-                          <h2
-                            className="mb-0"
-                            style={{
-                              fontSize: "1.25rem",
-                              flex: 1,
-                              minWidth: 0,
-                            }}
-                          >
-                            Activate Account
-                          </h2>
                         </div>
+                        <button type="submit" className="btn btn-primary px-4">Continue</button>
+                      </form>
+                    </>
+                  )}
 
-                        {activateError && (
-                          <div className="text-danger small mb-2">
-                            <strong>{activateError}</strong>
-                          </div>
-                        )}
+                  {/* Step 2: Activation success message */}
+                  {activateStatus === "success" && (
+                    <div
+                      className="alert alert-success"
+                      style={{ cursor: "pointer", whiteSpace: "pre-line" }}
+                      onClick={() => setActivateStatus("proceed")}
+                    >
+                      {`A confirmation email was sent to ${activateEmail}.\nPlease click the link in that email to finalize your account.`}
+                    </div>
+                  )}
 
-                        <form onSubmit={handleActivate}>
-                          <div className="mb-3">
-                            <label>Email Address</label>
-                            <input
-                              type="email"
-                              name="email"
-                              value={activateEmail}
-                              onChange={(e) =>
-                                setActivateEmail(e.target.value)
-                              }
-                              className="form-control w-50"
-                              placeholder="Enter your email"
-                              required
-                            />
-                          </div>
-                          <button
-                            type="submit"
-                            className="btn btn-primary px-4"
-                          >
-                            Continue
-                          </button>
-                        </form>
-                      </>
-                    )}
-
-                    {/* Step 2: After Create → Inbox Message */}
-                    {activateStatus === "success" && (
-                      <div
-                        className="alert alert-success"
-                        style={{ cursor: "pointer", whiteSpace: "pre-line" }}
-                        onClick={() => setActivateStatus("waiting")}
-                      >
-                        {`A confirmation email was sent to ${activateEmail}.\nPlease click the link in that email to finalize your account.`}
+                  {/* Step 3: Create Account */}
+                  {activateStatus === "proceed" && !registerSuccess && (
+                    <>
+                      <div className="d-flex align-items-center mb-3" style={{ flexWrap: "wrap" }}>
+                        <h2 className="mb-0" style={{ fontSize: "1.25rem", flex: 1, minWidth: 0 }}>Create Account</h2>
                       </div>
-                    )}
 
-                    {/* Step 3: Activation Confirmation Page */}
-                    {activateStatus === "waiting" && (
-                      <>
-                        <h2 className="mb-3">Activate Your Email</h2>
-                        <form onSubmit={handleActivate}>
-                          <div className="mb-3">
-                            <label>Email Address</label>
-                            <input
-                              type="email"
-                              value={activateEmail}
-                              className="form-control w-50"
-                              readOnly
-                            />
-                          </div>
-                          <button
-                            type="submit"
-                            className="btn btn-primary px-4"
-                          >
-                            Continue
-                          </button>
-                        </form>
-                      </>
-                    )}
+                      {registerError && <div className="text-danger mb-2">{registerError}</div>}
 
-                    {/* Step 4: Create Account Form */}
-                    {activateStatus === "proceed" && !registerSuccess && (
-                      <>
-                        <h2 className="mb-3">Create Account</h2>
-                        {registerError && (
-                          <div className="text-danger mb-2">{registerError}</div>
-                        )}
-                        <form onSubmit={handleRegister}>
-                          <div className="mb-3">
-                            <label>Email Address</label>
-                            <input
-                              type="email"
-                              className="form-control w-50"
-                              value={activateEmail}
-                              readOnly
-                            />
-                          </div>
-                          <div className="mb-3">
-                            <label>Password</label>
-                            <input
-                              type="password"
-                              className="form-control w-50"
-                              value={registerData.password}
-                              onChange={(e) =>
-                                setRegisterData({
-                                  ...registerData,
-                                  password: e.target.value,
-                                })
-                              }
-                              required
-                            />
-                          </div>
-                          <div className="mb-3">
-                            <label>Confirm Password</label>
-                            <input
-                              type="password"
-                              className="form-control w-50"
-                              value={registerData.confirmPassword}
-                              onChange={(e) =>
-                                setRegisterData({
-                                  ...registerData,
-                                  confirmPassword: e.target.value,
-                                })
-                              }
-                              required
-                            />
-                          </div>
-                          <button
-                            type="submit"
-                            className="btn btn-primary w-10"
-                          >
-                            Create Account
-                          </button>
-                        </form>
-                      </>
-                    )}
+                      <form onSubmit={handleRegister}>
+                        <div className="mb-3">
+                          <label>Email Address</label>
+                          <input
+                            type="email"
+                            className="form-control w-50"
+                            value={activateEmail}
+                            readOnly
+                          />
+                        </div>
+                        <div className="mb-3">
+                          <label>Password</label>
+                          <input
+                            type="password"
+                            name="password"
+                            placeholder="Enter your password"
+                            className="form-control w-50"
+                            value={registerData.password}
+                            onChange={(e) => setRegisterData({ ...registerData, password: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <div className="mb-3">
+                          <label>Confirm Password</label>
+                          <input
+                            type="password"
+                            name="confirmPassword"
+                            placeholder="Confirm password"
+                            className="form-control w-50"
+                            value={registerData.confirmPassword}
+                            onChange={(e) => setRegisterData({ ...registerData, confirmPassword: e.target.value })}
+                            required
+                          />
+                        </div>
+                        <button type="submit" className="btn btn-primary w-10">Create Account</button>
+                      </form>
+                    </>
+                  )}
 
-                    {/* Step 5: Success */}
-                    {registerSuccess && (
-                      <div className="alert alert-success">
-                        Account created successfully! You can now log in.
-                      </div>
+                  {/* Step 4: Success after Create */}
+                  {registerSuccess && (
+                    <div className="alert alert-success">Account created successfully! You can now log in.</div>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Forgot Password Modal */}
+            <div
+              className="modal fade"
+              id="forgotPasswordModal"
+              tabIndex="-1"
+              aria-labelledby="forgotPasswordModalLabel"
+              aria-hidden="true"
+            >
+              <div className="modal-dialog modal-dialog-centered">
+                <div className="modal-content">
+                  <div className="modal-header">
+                    <h5 className="modal-title" id="forgotPasswordModalLabel">Reset Password</h5>
+                    <button type="button" className="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                  </div>
+                  <div className="modal-body">
+                    {forgotStatus ? (
+                      <div className="alert alert-success">{forgotStatus}</div>
+                    ) : (
+                      <form onSubmit={handleForgotPassword}>
+                        <div className="mb-3">
+                          <label>Email Address</label>
+                          <input
+                            type="email"
+                            className="form-control"
+                            placeholder="Enter your registered email"
+                            value={forgotEmail}
+                            onChange={(e) => setForgotEmail(e.target.value)}
+                            required
+                          />
+                        </div>
+                        {forgotError && <div className="text-danger small mb-2">{forgotError}</div>}
+                        <button type="submit" className="btn btn-primary">Send Reset Link</button>
+                      </form>
                     )}
                   </div>
                 </div>
               </div>
-            </>
-          }
-        />
-      </Routes>
-    </Router>
-  );
+            </div>
+          </>
+        }
+      />
+    </Routes>
+  </Router>
+);
+
 }
 
 export default App;
